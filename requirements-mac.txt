@@ -1,0 +1,4 @@
+# macOS + CapCut 8.2: VectCutAPI core plus local Whisper on Apple Silicon (see INSTALL.md)
+-r requirements.txt
+numpy
+mlx-whisper

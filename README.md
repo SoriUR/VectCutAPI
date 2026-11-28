@@ -1,3 +1,23 @@
+# VectCutAPI for CapCut on macOS — fork
+
+This fork makes VectCutAPI build projects that **CapCut 8.2 for Mac** (international build) opens as is, and adds Claude Code skills for editing videos with it. Upstream: [sun-guannan/VectCutAPI](https://github.com/sun-guannan/VectCutAPI) — its original README follows below.
+
+What's added:
+
+- **macOS fixes** — CapCut's projects folder, media inside the sandbox (no "Link media"), fresh project metadata, rotated iPhone video, an SRT crash.
+- **`cutdraft.py`** — a CapCut project from a JSON plan: the rough cut on the main track, alternative takes on hidden tracks, plus captions from local Whisper (mlx, Apple Silicon).
+- **Skills** in [`skills/`](skills):
+  - [`capcut-draft`](skills/capcut-draft/SKILL.md) — how to build and safely edit CapCut projects from code: the API, project layout on disk, keyframes and markers, pitfalls.
+  - [`capcut-montage-example`](skills/capcut-montage-example/SKILL.md) — an example editing skill: cuts a raw talking-head video into a project for picking takes (pauses and bad takes out, a rough cut on the main track, all good takes and opening variants on hidden tracks). Copy and adapt it to the way you edit.
+
+## Install
+
+Follow [INSTALL.md](INSTALL.md): Homebrew ffmpeg, a Python venv, `config.json`, a smoke test, and symlinks for the skills. It's written so that Claude Code can do it too: ask it to follow INSTALL.md.
+
+Then, in Claude Code: "Cut /path/to/video.MOV for CapCut, it's about <topic>".
+
+---
+
 
 # Connect AI generates via VectCutAPI [Try it online](https://www.vectcut.com)
 

@@ -40,6 +40,38 @@ def build_asset_path(draft_folder: str, draft_id: str, asset_type: str, material
     """
     return build_draft_asset_path(draft_folder, draft_id, asset_type, material_name)
 
+def relocate_deployed_draft(draft_dir, dest_dir, projects_dir, draft_name):
+    """Point deployed draft at its own copies of the assets and give it fresh metadata.
+
+    Sandboxed CapCut on macOS can only read files under ~/Movies, so media paths
+    must reference the copy inside the deployed draft, not the build folder.
+    The template's draft_meta_info.json carries stale timestamps and the original
+    author's draft_fold_path, which bury the draft at the bottom of the project list.
+    """
+    import json, time, uuid
+    for name in ("draft_info.json", "draft_info.json.bak", "draft_content.json", "template-2.tmp"):
+        p = os.path.join(dest_dir, name)
+        if os.path.isfile(p):
+            with open(p, encoding="utf-8") as f:
+                content = f.read()
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(content.replace(draft_dir, dest_dir))
+    meta_p = os.path.join(dest_dir, "draft_meta_info.json")
+    if os.path.isfile(meta_p):
+        with open(meta_p, encoding="utf-8") as f:
+            meta = json.load(f)
+        now = int(time.time() * 1e6)
+        meta.update(
+            draft_id=str(uuid.uuid4()).upper(),
+            draft_name=draft_name,
+            draft_fold_path=dest_dir,
+            draft_root_path=projects_dir,
+            tm_draft_create=now,
+            tm_draft_modified=now,
+        )
+        with open(meta_p, "w", encoding="utf-8") as f:
+            json.dump(meta, f, ensure_ascii=False)
+
 def save_draft_background(draft_id, draft_folder, task_id, project_name=None, auto_deploy=True):
     """Background save draft to OSS and auto-deploy to CapCut desktop"""
     try:
@@ -256,9 +288,13 @@ def save_draft_background(draft_id, draft_folder, task_id, project_name=None, au
                 if os.path.exists(p):
                     capcut_projects_dir = p
             else:
-                mac_p = os.path.expanduser('~/Library/Containers/com.lemon.lvpro/Data/Documents/JianyingPro/User Data/Projects/com.lveditor.draft')
-                if os.path.exists(mac_p):
-                    capcut_projects_dir = mac_p
+                for mac_p in (
+                    os.path.expanduser('~/Movies/CapCut/User Data/Projects/com.lveditor.draft'),
+                    os.path.expanduser('~/Library/Containers/com.lemon.lvpro/Data/Documents/JianyingPro/User Data/Projects/com.lveditor.draft'),
+                ):
+                    if os.path.exists(mac_p):
+                        capcut_projects_dir = mac_p
+                        break
 
             if capcut_projects_dir:
                 try:
@@ -270,6 +306,7 @@ def save_draft_background(draft_id, draft_folder, task_id, project_name=None, au
                     lock_f = os.path.join(dest_dir, ".locked")
                     if os.path.exists(lock_f):
                         os.remove(lock_f)
+                    relocate_deployed_draft(draft_dir, dest_dir, capcut_projects_dir, target_name)
                     logger.info(f"Auto-deployed draft to CapCut directory: {dest_dir}")
                     deployed_path = dest_dir
                 except Exception as ex:
